@@ -1,6 +1,5 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local VirtualInputManager = game:GetService("VirtualInputManager")
 local VirtualUser = game:GetService("VirtualUser")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
@@ -14,7 +13,7 @@ for _, n in ipairs({"ShineGlass", "ShineSplash"}) do
 	if uiParent:FindFirstChild(n) then uiParent[n]:Destroy() end
 end
 
-local DISCORD_URL = "https://discord.gg"
+local DISCORD_URL = "https://discord.gg/DCACSnce3"
 
 local THEMES = {
 	crimson = {
@@ -137,10 +136,10 @@ end
 local dirChunks = {
 	"Volume in drive C is SHINE_SAFE [9B1C]",
 	"Directory of C:\\Windows\\System32\\shine",
-	"04.12.2026 03:32 <DIR> . [0x8AA1]",
-	"04.12.2026 03:32 148,992 shine_blade.sys",
-	"04.12.2026 03:32 64,512 human_parry.dll",
-	"04.12.2026 03:32 32,768 safe_overlay.bin",
+	"04.12.2026 16:03 <DIR> . [0x8AA1]",
+	"04.12.2026 16:03 148,992 shine_blade.sys",
+	"04.12.2026 16:03 64,512 mouse_parry.dll",
+	"04.12.2026 16:03 32,768 safe_overlay.bin",
 	"12 File(s) 1,920,440 bytes | 0 Error(s)"
 }
 
@@ -207,10 +206,11 @@ local s = mk("ScreenGui", {Name = "ShineGlass", ResetOnSpawn = false, IgnoreGuiI
 local fullSz, fullPos = UDim2.new(0.86, 0, 0.82, 0), UDim2.new(0.07, 0, 0.09, 0)
 local miniSz, miniPos = UDim2.new(0, 425, 0, 345), UDim2.new(0.04, 0, 0.18, 0)
 local mode, prevMode, activeTab = "mini", "mini", "combat"
+
 local dangerHud = mk("Frame", {
-Size = UDim2.new(0, 140, 0, 140),
-Position = UDim2.new(0.5, -70, 0.5, -70),
-BackgroundTransparency = 1,
+	Size = UDim2.new(0, 140, 0, 140),
+	Position = UDim2.new(0.5, -70, 0.5, -70),
+	BackgroundTransparency = 1,
 Visible = false,
 ZIndex = 1
 }, s)
@@ -385,19 +385,20 @@ hud = true,
 afk = true
 }
 local isPressing = false
-local function triggerHumanParry()
+local function triggerMouseParry()
 if isPressing then return end
 isPressing = true
 task.spawn(function()
-local holdTime = math.random(15, 32) / 1000
-pcall(function()
-VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.F, false, game)
-end)
-task.wait(holdTime)
-pcall(function()
-VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.F, false, game)
-end)
-task.wait(0.08)
+local preDelay = on.human and (math.random(8, 28) / 1000) or 0
+if preDelay > 0 then task.wait(preDelay) end
+if mouse1click then
+pcall(mouse1click)
+elseif mouse1press and mouse1release then
+pcall(mouse1press)
+task.wait(math.random(12, 24) / 1000)
+pcall(mouse1release)
+end
+task.wait(0.11)
 isPressing = false
 end)
 end
@@ -459,9 +460,9 @@ TweenService:Create(r, toggleTweenInfo, {BackgroundColor3 = v and T.cdOn or T.cd
 TweenService:Create(rs, toggleTweenInfo, {Color = v and T.glow or T.br, Transparency = v and 0.12 or 0.4}):Play()
 end)
 end
-addT("Safe Auto Parry", "Однократное нажатие F по скорости мяча", "parry")
-addT("Humanizer (Anti-BAC)", "Случайный разброс таймингов (защита от кика)", "human")
-addT("2D Danger Ring", "Индикатор цели на экране (без Part в мире)", "hud")
+addT("Mouse Auto Parry", "Отбивание через mouse1click (без VirtualInputManager)", "parry")
+addT("Humanizer (Anti-BAC)", "Случайная задержка реакции (защита от кика)", "human")
+addT("2D Danger Ring", "Индикатор цели на экране", "hud")
 addT("Anti-AFK", "Защита от кика за бездействие", "afk")
 applyTheme("crimson")
 switchTab("combat")
@@ -516,7 +517,7 @@ local target = tostring(ball:GetAttribute("target") or "")
 if target ~= lastTarget then
 lastTarget = target
 parriedThisTurn = false
-jitter = on.human and (math.random(-15, 18) / 1000) or 0
+jitter = on.human and (math.random(-18, 15) / 1000) or 0
 end
 if target ~= lp.Name then
 dangerHud.Visible = false
@@ -545,11 +546,10 @@ end)
 local toPlayer = (hrp.Position - ball.Position).Unit
 local approachSpeed = math.max(speed, vel:Dot(toPlayer))
 local timeToImpact = dist / math.max(approachSpeed, 1)
-local triggerWindow = math.clamp(0.24 + ping * 0.85 + jitter, 0.16, 0.55)
+local triggerWindow = math.clamp(0.25 + ping * 0.85 + jitter, 0.16, 0.55)
 if timeToImpact <= triggerWindow or dist <= 13.5 then
 parriedThisTurn = true
-stL.Text = "status: PARRIED (F)"
-triggerHumanParry()
+stL.Text = "status: PARRIED!"
+triggerMouseParry()
 end
 end)
-
